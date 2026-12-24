@@ -1,4 +1,4 @@
-# discwipr
+# wipe
 
 Bulk delete your Discord messages via the search API. Rate limit handling and cursor pagination included.
 
