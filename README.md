@@ -1,65 +1,50 @@
 # dsw
 
-Bulk delete your Discord messages via the search API. Rate limit handling and cursor pagination included.
+Python script that bulk deletes your own Discord messages, found through the message search API.
 
-## How to Get Cookies and Token
-
-1. Open [Discord Canary](https://canary.discord.com) in your browser
-2. Press **F12** → **Network** tab
-3. Reload the page or click on any channel
-4. Find a request to `@me` or `profile?`
-5. Look at **Request Headers** → copy the `authorization` token
-6. Go to the **Application** tab → **Cookies** → `https://canary.discord.com`
-7. Copy: `__dcfduid`, `__sdcfduid` and `cf_clearance`. `__stripe_mid` is optional and may not appear in your cookies; if you cannot find it, leave `COOKIE_STRIPE_MID` unset
+> [!WARNING]
+> Deletion is permanent, there is no preview or confirmation, and it starts as soon as you run it.
+> Automating a user account is against Discord's terms of service and can get the account banned.
 
 ## Setup
 
-Dependencies are installed inside a virtual environment (`.venv`), so nothing is added to your global Python.
-
-Linux / macOS:
-
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate          # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-cp .env.example .env
-# edit .env with your credentials
+cp .env.example .env               # fill it in
 python main.py
 ```
 
-Windows (PowerShell):
+## Credentials
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-# edit .env with your credentials
-python main.py
-```
+1. Open [Discord Canary](https://canary.discord.com) in your browser and press **F12**.
+2. **Network** tab: reload, open a request to `@me` or `profile`, copy the `authorization` request header.
+3. **Application** tab, **Cookies**: copy `__dcfduid`, `__sdcfduid`, and `cf_clearance` and
+   `__stripe_mid` if present.
 
-Run `deactivate` when you are done. To remove everything, delete the `.venv` folder.
+Both are secrets that give access to your account. `.env` is gitignored.
 
 ## Configuration (.env)
 
 | Variable | Required | Description |
-|----------|----------|-------------|
-| `DISCORD_TOKEN` | Yes | Your Discord token |
-| `DISCORD_USER_ID` | Yes | Your Discord user ID (enable dev mode → right-click profile) |
-| `COOKIE_DCFduid` | Yes | Cookie from devtools |
-| `COOKIE_SDCFduid` | Yes | Cookie from devtools |
-| `COOKIE_STRIPE_MID` | No | Cookie from devtools |
-| `COOKIE_CF_CLEARANCE` | No | Cookie from devtools (Cloudflare) |
-| `Excluded_channels` | No | Array of channel/DM IDs to keep, e.g., `['123456789']` |
-| `LOG_LEVEL` | No | debug, info, warning, error, critical (default: info) |
+|---|---|---|
+| `DISCORD_TOKEN` | yes | the `authorization` header |
+| `DISCORD_USER_ID` | yes | your user ID (Developer Mode, right click your profile) |
+| `COOKIE_DCFduid` | yes | `__dcfduid` |
+| `COOKIE_SDCFduid` | yes | `__sdcfduid` |
+| `COOKIE_CF_CLEARANCE` | no | `cf_clearance` |
+| `COOKIE_STRIPE_MID` | no | `__stripe_mid` |
+| `Excluded_channels` | no | channel or user IDs to keep, e.g. `['123456789']` |
+| `LOG_LEVEL` | no | `debug`, `info` (default), `warning`, `error`, `critical` |
 
-## Notes
+## Behavior
 
-- Uses the Discord Canary search API; respects rate limits with retries.
-- Filters by author so only your messages are deleted.
-- Tokens and cookies are stored in `.env` (already in `.gitignore`).
-- Run with `LOG_LEVEL=DEBUG` to see full API responses.
+- Searches messages authored by `DISCORD_USER_ID`, 25 per page, newest first, following the cursor.
+- Skips call records (message type 3) and excluded channels.
+- Waits about 2 seconds between deletions and backs off when rate limited.
+- Logs each message and prints a summary at the end. Log messages are in Spanish.
 
 ## License
 
-MIT License, see [LICENSE](LICENSE).
+[MIT](LICENSE)
